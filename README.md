@@ -1,7 +1,7 @@
 # 🛡️ SecuritylBot — Advanced Discord Security & Moderation Bot
 
 > Enterprise-grade Discord Server Security Operating System.
-> Built with Python, discord.py 2.x, aiosqlite, and aiohttp.
+> Built with Python, discord.py 2.x, aiosqlite, and aiohttp
 
 ---
 
