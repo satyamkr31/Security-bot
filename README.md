@@ -1,4 +1,4 @@
-# 🛡️ VigilBot — Advanced Discord Security & Moderation Bot
+# 🛡️ SecuritylBot — Advanced Discord Security & Moderation Bot
 
 > Enterprise-grade Discord Server Security Operating System.
 > Built with Python, discord.py 2.x, aiosqlite, and aiohttp.
@@ -407,4 +407,4 @@ MIT — Free to use and modify. Attribution appreciated.
 
 ---
 
-*VigilBot — Your Discord Server Security Operating System.*
+*SecurityBot — Your Discord Server Security Operating System.*
