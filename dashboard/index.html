@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VigilBot Dashboard</title>
+<style>
+  :root {
+    --bg:       #0e1117;
+    --surface:  #161b22;
+    --surface2: #1c2230;
+    --border:   #30363d;
+    --accent:   #5865f2;
+    --accent2:  #4752c4;
+    --success:  #57f287;
+    --danger:   #ed4245;
+    --warning:  #fee75c;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --radius:   10px;
+    --shadow:   0 4px 24px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px; min-height: 100vh; background: var(--surface);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; z-index: 100;
+  }
+  .sidebar-logo {
+    padding: 20px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px; background: var(--accent); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .sidebar-logo h1 { font-size: 18px; font-weight: 700; color: var(--text); }
+  .sidebar-logo span { font-size: 11px; color: var(--muted); }
+
+  .guild-selector {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+  }
+  .guild-selector select {
+    width: 100%; background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px 10px; font-size: 13px; cursor: pointer;
+  }
+
+  .nav { flex: 1; padding: 12px 8px; overflow-y: auto; }
+  .nav-section { margin-bottom: 20px; }
+  .nav-section-title {
+    font-size: 10px; font-weight: 700; letter-spacing: .08em;
+    color: var(--muted); padding: 0 8px 6px; text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--muted);
+    transition: all .15s; border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover  { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent); color: #fff; }
+  .nav-item .icon  { width: 18px; text-align: center; }
+
+  /* Main */
+  .main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    padding: 16px 28px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); position: sticky; top: 0; z-index: 50;
+  }
+  .topbar h2 { font-size: 18px; font-weight: 600; }
+  .status-badge {
+    display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--success);
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+                box-shadow: 0 0 8px var(--success); }
+
+  .content { padding: 28px; flex: 1; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+  }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 16px;
+                display: flex; align-items: center; gap: 8px; }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; transition: border-color .2s;
+  }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 700; }
+  .stat-sub   { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-card.green .stat-value { color: var(--success); }
+  .stat-card.red   .stat-value { color: var(--danger); }
+  .stat-card.blue  .stat-value { color: var(--accent); }
+  .stat-card.yellow .stat-value { color: var(--warning); }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* Form controls */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 500; color: var(--muted);
+                display: block; margin-bottom: 6px; }
+  .form-control {
+    width: 100%; background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; font-size: 14px; transition: border-color .2s;
+  }
+  .form-control:focus { outline: none; border-color: var(--accent); }
+  select.form-control { cursor: pointer; }
+
+  /* Toggle switch */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between;
+                padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info h4 { font-size: 14px; font-weight: 500; }
+  .toggle-info p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .toggle {
+    position: relative; width: 44px; height: 24px; cursor: pointer;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: var(--border); border-radius: 24px;
+    transition: .25s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute; width: 18px; height: 18px;
+    left: 3px; top: 3px; background: white; border-radius: 50%; transition: .25s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+  /* Buttons */
+  .btn {
+    padding: 9px 18px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; border: none; transition: all .15s; display: inline-flex;
+    align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-danger  { background: var(--danger); color: white; }
+  .btn-danger:hover  { opacity: .85; }
+  .btn-success { background: var(--success); color: #000; }
+  .btn-ghost   { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* Badge */
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+           font-size: 11px; font-weight: 600; }
+  .badge-red    { background: rgba(237,66,69,.15); color: var(--danger); }
+  .badge-green  { background: rgba(87,242,135,.15); color: var(--success); }
+  .badge-yellow { background: rgba(254,231,92,.15); color: var(--warning); }
+  .badge-blue   { background: rgba(88,101,242,.15); color: var(--accent); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 14px; font-size: 11px; text-transform: uppercase;
+       letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* Alert banner */
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px;
+           display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .alert-danger  { background: rgba(237,66,69,.15); border: 1px solid rgba(237,66,69,.3); color: var(--danger); }
+  .alert-success { background: rgba(87,242,135,.15); border: 1px solid rgba(87,242,135,.3); color: var(--success); }
+  .alert-warning { background: rgba(254,231,92,.15); border: 1px solid rgba(254,231,92,.3); color: var(--warning); }
+
+  /* Page sections */
+  .section-title { font-size: 13px; font-weight: 600; color: var(--muted);
+                   text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
+  .mb-16 { margin-bottom: 16px; }
+  .mb-24 { margin-bottom: 24px; }
+  .mt-16 { margin-top: 16px; }
+
+  /* Incident feed */
+  .incident-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .incident-item:last-child { border-bottom: none; }
+  .incident-icon { width: 32px; height: 32px; border-radius: 8px; display: flex;
+                   align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .incident-icon.high     { background: rgba(237,66,69,.2); }
+  .incident-icon.medium   { background: rgba(254,231,92,.2); }
+  .incident-icon.critical { background: rgba(237,66,69,.4); }
+  .incident-info h4 { font-size: 13px; font-weight: 500; }
+  .incident-info p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Raid mode buttons */
+  .mode-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .mode-btn {
+    padding: 14px; border-radius: 8px; border: 2px solid var(--border);
+    cursor: pointer; text-align: center; transition: all .2s; background: var(--surface2);
+    font-size: 13px; font-weight: 500; color: var(--muted);
+  }
+  .mode-btn:hover    { border-color: var(--accent); color: var(--text); }
+  .mode-btn.active   { border-color: var(--accent); background: rgba(88,101,242,.15); color: var(--accent); }
+  .mode-btn.danger   { border-color: var(--danger); background: rgba(237,66,69,.1); color: var(--danger); }
+  .mode-btn .mode-emoji { font-size: 22px; margin-bottom: 6px; }
+
+  /* Page display */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Loader */
+  .loader { display: flex; align-items: center; justify-content: center; height: 200px;
+            font-size: 14px; color: var(--muted); gap: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--border);
+             border-top-color: var(--accent); border-radius: 50;
+             animation: spin .8s linear infinite; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🛡️</div>
+    <div>
+      <h1>VigilBot</h1>
+      <span>Security Dashboard</span>
+    </div>
+  </div>
+
+  <div class="guild-selector">
+    <select id="guildSelect" onchange="loadGuild(this.value)">
+      <option value="">— Select Server —</option>
+    </select>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Overview</div>
+      <button class="nav-item active" onclick="showPage('dashboard')">
+        <span class="icon">📊</span> Dashboard
+      </button>
+      <button class="nav-item" onclick="showPage('incidents')">
+        <span class="icon">🚨</span> Incidents
+      </button>
+      <button class="nav-item" onclick="showPage('analytics')">
+        <span class="icon">📈</span> Analytics
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Security</div>
+      <button class="nav-item" onclick="showPage('security')">
+        <span class="icon">🛡️</span> Security
+      </button>
+      <button class="nav-item" onclick="showPage('antinuke')">
+        <span class="icon">☢️</span> Anti-Nuke
+      </button>
+      <button class="nav-item" onclick="showPage('automod')">
+        <span class="icon">🤖</span> AutoMod
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Moderation</div>
+      <button class="nav-item" onclick="showPage('cases')">
+        <span class="icon">📁</span> Cases
+      </button>
+      <button class="nav-item" onclick="showPage('tickets')">
+        <span class="icon">🎫</span> Tickets
+      </button>
+      <button class="nav-item" onclick="showPage('appeals')">
+        <span class="icon">⚖️</span> Appeals
+      </button>
+      <button class="nav-item" onclick="showPage('logs')">
+        <span class="icon">📋</span> Audit Logs
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Server</div>
+      <button class="nav-item" onclick="showPage('rbac')">
+        <span class="icon">🔑</span> RBAC
+      </button>
+      <button class="nav-item" onclick="showPage('backup')">
+        <span class="icon">📦</span> Backup
+      </button>
+      <button class="nav-item" onclick="showPage('settings')">
+        <span class="icon">⚙️</span> Settings
+      </button>
+    </div>
+  </nav>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="topbar">
+    <h2 id="pageTitle">Dashboard</h2>
+    <div style="display:flex;align-items:center;gap:16px">
+      <div class="status-badge">
+        <div class="status-dot"></div> Online
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="refreshData()">🔄 Refresh</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Alert area -->
+    <div id="alertArea"></div>
+
+    <!-- ── DASHBOARD ─────────────────────────────────────── -->
+    <div id="page-dashboard" class="page active">
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card blue">
+          <div class="stat-label">Total Members</div>
+          <div class="stat-value" id="s-members">—</div>
+          <div class="stat-sub">Active server</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Total Cases</div>
+          <div class="stat-value" id="s-cases">—</div>
+          <div class="stat-sub">All time</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-label">Open Tickets</div>
+          <div class="stat-value" id="s-tickets">—</div>
+          <div class="stat-sub">Pending review</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Incidents</div>
+          <div class="stat-value" id="s-incidents">—</div>
+          <div class="stat-sub">Security events</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🚨 Recent Incidents</div>
+          <div id="incidentFeed"><div class="loader"><div class="spinner"></div> Loading...</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📁 Recent Cases</div>
+          <div id="recentCases"><div class="loader"><div class="spinner"></div> Loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECURITY ───────────────────────────────────────── -->
+    <div id="page-security" class="page">
+      <div class="card mb-24">
+        <div class="card-title">🛡️ Raid Mode</div>
+        <div class="mode-grid">
+          <div class="mode-btn" id="mode-off" onclick="setRaidMode('off')">
+            <div class="mode-emoji">💤</div>Off
+          </div>
+          <div class="mode-btn active" id="mode-monitor" onclick="setRaidMode('monitor')">
+            <div class="mode-emoji">👁️</div>Monitor
+          </div>
+          <div class="mode-btn" id="mode-strict" onclick="setRaidMode('strict')">
+            <div class="mode-emoji">⚠️</div>Strict
+          </div>
+          <div class="mode-btn danger" id="mode-panic" onclick="setRaidMode('panic')">
+            <div class="mode-emoji">🚨</div>Panic
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Security Features</div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Security Module</h4><p>Master security toggle</p></div>
+            <label class="toggle"><input type="checkbox" id="sec-enabled" onchange="saveSecurity()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Account Age Gate</h4><p>Block new accounts</p></div>
+            <label class="toggle"><input type="checkbox" id="sec-age-gate" onchange="saveSecurity()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Require Avatar</h4><p>Block avatarless joins</p></div>
+            <label class="toggle"><input type="checkbox" id="sec-avatar" onchange="saveSecurity()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Quarantine Suspicious</h4><p>Isolate risky users</p></div>
+            <label class="toggle"><input type="checkbox" id="sec-quarantine" onchange="saveSecurity()"><div class="toggle-slider"></div></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Thresholds</div>
+          <div class="form-group">
+            <label class="form-label">Min Account Age (days)</label>
+            <input type="number" class="form-control" id="sec-age-min" min="0" max="365" value="7">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Raid Threshold (joins / 10s)</label>
+            <input type="number" class="form-control" id="sec-raid-threshold" min="1" max="100" value="10">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Alert Channel ID</label>
+            <input type="text" class="form-control" id="sec-alert-channel" placeholder="Channel ID">
+          </div>
+          <button class="btn btn-primary" onclick="saveSecurity()">💾 Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ANTI-NUKE ───────────────────────────────────────── -->
+    <div id="page-antinuke" class="page">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">☢️ Anti-Nuke Settings</div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Anti-Nuke Module</h4><p>Enable nuke protection</p></div>
+            <label class="toggle"><input type="checkbox" id="nuke-enabled" onchange="saveAntinuke()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Auto-Ban Nuker</h4><p>Ban attacker automatically</p></div>
+            <label class="toggle"><input type="checkbox" id="nuke-autoban" onchange="saveAntinuke()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Auto-Strip Roles</h4><p>Remove dangerous perms</p></div>
+            <label class="toggle"><input type="checkbox" id="nuke-strip" onchange="saveAntinuke()"><div class="toggle-slider"></div></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Detection Thresholds (per 10s)</div>
+          <div class="form-group">
+            <label class="form-label">Channel Delete Limit</label>
+            <input type="number" class="form-control" id="nuke-ch-del" min="1" max="20" value="3">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Role Delete Limit</label>
+            <input type="number" class="form-control" id="nuke-role-del" min="1" max="20" value="3">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mass Ban Limit</label>
+            <input type="number" class="form-control" id="nuke-ban" min="1" max="20" value="3">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Webhook Create Limit</label>
+            <input type="number" class="form-control" id="nuke-webhook" min="1" max="20" value="5">
+          </div>
+          <button class="btn btn-primary" onclick="saveAntinuke()">💾 Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AUTOMOD ───────────────────────────────────────── -->
+    <div id="page-automod" class="page">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🤖 AutoMod Filters</div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>AutoMod Enabled</h4><p>Master AutoMod toggle</p></div>
+            <label class="toggle"><input type="checkbox" id="am-enabled" onchange="saveAutomod()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Scam / Phishing Filter</h4><p>Block scam links</p></div>
+            <label class="toggle"><input type="checkbox" id="am-scams" onchange="saveAutomod()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Invite Filter</h4><p>Block Discord invites</p></div>
+            <label class="toggle"><input type="checkbox" id="am-invites" onchange="saveAutomod()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Link Filter</h4><p>Block all URLs</p></div>
+            <label class="toggle"><input type="checkbox" id="am-links" onchange="saveAutomod()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info"><h4>Zalgo Filter</h4><p>Block Zalgo text</p></div>
+            <label class="toggle"><input type="checkbox" id="am-zalgo" onchange="saveAutomod()"><div class="toggle-slider"></div></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Spam Limits</div>
+          <div class="form-group">
+            <label class="form-label">Action on Trigger</label>
+            <select class="form-control" id="am-action">
+              <option value="delete">Delete Only</option>
+              <option value="warn">Warn</option>
+              <option value="timeout">Timeout</option>
+              <option value="kick">Kick</option>
+              <option value="ban">Ban</option>
+              <option value="quarantine">Quarantine</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message Limit (per 5s)</label>
+            <input type="number" class="form-control" id="am-msg-limit" value="5" min="1" max="30">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mention Limit (per 10s)</label>
+            <input type="number" class="form-control" id="am-mention-limit" value="5" min="1" max="30">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Emoji Limit (per message)</label>
+            <input type="number" class="form-control" id="am-emoji-limit" value="10" min="1" max="50">
+          </div>
+          <button class="btn btn-primary" onclick="saveAutomod()">💾 Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CASES ───────────────────────────────────────── -->
+    <div id="page-cases" class="page">
+      <div class="card">
+        <div class="card-title">📁 Moderation Cases</div>
+        <div class="table-wrap">
+          <table id="casesTable">
+            <thead>
+              <tr><th>#</th><th>Type</th><th>User</th><th>Staff</th><th>Reason</th><th>Date</th><th>Appeal</th></tr>
+            </thead>
+            <tbody id="casesTbody"><tr><td colspan="7" class="loader">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TICKETS ───────────────────────────────────────── -->
+    <div id="page-tickets" class="page">
+      <div class="card">
+        <div class="card-title">🎫 Open Tickets</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>User</th><th>Staff</th><th>Created</th><th>Status</th></tr></thead>
+            <tbody id="ticketsTbody"><tr><td colspan="6" class="loader">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── APPEALS ───────────────────────────────────────── -->
+    <div id="page-appeals" class="page">
+      <div class="card">
+        <div class="card-title">⚖️ Pending Appeals</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>User</th><th>Reason</th><th>Submitted</th><th>Actions</th></tr></thead>
+            <tbody id="appealsTbody"><tr><td colspan="6" class="loader">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AUDIT LOGS ───────────────────────────────────────── -->
+    <div id="page-logs" class="page">
+      <div class="card mb-16">
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <input type="text" class="form-control" id="logFilter" placeholder="Filter by event type..." style="max-width:220px">
+          <button class="btn btn-primary" onclick="loadLogs()">🔍 Search</button>
+          <button class="btn btn-ghost" onclick="exportLogs()">📄 Export JSON</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 Audit Logs</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Event</th><th>User</th><th>Target</th><th>Date</th></tr></thead>
+            <tbody id="logsTbody"><tr><td colspan="4" class="loader">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── INCIDENTS ───────────────────────────────────────── -->
+    <div id="page-incidents" class="page">
+      <div class="card">
+        <div class="card-title">🚨 Security Incidents</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Severity</th><th>Description</th><th>Date</th><th>Resolved</th></tr></thead>
+            <tbody id="incidentsTbody"><tr><td colspan="6" class="loader">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ANALYTICS ───────────────────────────────────────── -->
+    <div id="page-analytics" class="page">
+      <div class="stats-grid" id="analyticsGrid">
+        <div class="stat-card blue"><div class="stat-label">Members</div><div class="stat-value" id="a-members">—</div></div>
+        <div class="stat-card green"><div class="stat-label">Total Joins</div><div class="stat-value" id="a-joins">—</div></div>
+        <div class="stat-card yellow"><div class="stat-label">Total Cases</div><div class="stat-value" id="a-cases">—</div></div>
+        <div class="stat-card red"><div class="stat-label">Incidents</div><div class="stat-value" id="a-incidents">—</div></div>
+      </div>
+    </div>
+
+    <!-- ── RBAC ───────────────────────────────────────── -->
+    <div id="page-rbac" class="page">
+      <div class="card">
+        <div class="card-title">🔑 Role-Based Access Control</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">
+          Configure access levels for Discord roles using <code>/rbac assign</code> in your server.
+          Levels: <code>extra_owner → administrator → admin → senior_mod → moderator → trial_mod → support → security</code>
+        </p>
+        <div id="rbacList"><div class="loader"><div class="spinner"></div> Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ── BACKUP ───────────────────────────────────────── -->
+    <div id="page-backup" class="page">
+      <div class="card">
+        <div class="card-title">📦 Server Backups</div>
+        <div id="backupList"><div class="loader"><div class="spinner"></div> Loading...</div></div>
+        <div class="mt-16">
+          <p style="color:var(--muted);font-size:13px">
+            Use <code>/backup create</code> in Discord to create a new backup.<br>
+            Auto-backup can be enabled with <code>/backup auto enabled:True</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS ───────────────────────────────────────── -->
+    <div id="page-settings" class="page">
+      <div class="card">
+        <div class="card-title">⚙️ Dashboard Settings</div>
+        <div class="form-group">
+          <label class="form-label">API Base URL</label>
+          <input type="text" class="form-control" id="apiBase" value="http://localhost:8080">
+        </div>
+        <div class="form-group">
+          <label class="form-label">API Key</label>
+          <input type="password" class="form-control" id="apiKey" placeholder="Your DASHBOARD_API_KEY">
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Save & Reconnect</button>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+let API_BASE    = localStorage.getItem('api_base') || 'http://localhost:8080';
+let API_KEY     = localStorage.getItem('api_key')  || '';
+let GUILD_ID    = localStorage.getItem('guild_id') || '';
+let currentPage = 'dashboard';
+
+function headers() {
+  const h = { 'Content-Type': 'application/json' };
+  if (API_KEY) h['X-API-Key'] = API_KEY;
+  return h;
+}
+
+async function apiFetch(path, opts = {}) {
+  const url = API_BASE + path;
+  const res = await fetch(url, { headers: headers(), ...opts });
+  if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
+  return res.json();
+}
+
+// ── Page routing ──────────────────────────────────────────────────────────────
+const PAGE_TITLES = {
+  dashboard: 'Dashboard', security: 'Security', antinuke: 'Anti-Nuke',
+  automod: 'AutoMod', cases: 'Cases', tickets: 'Tickets',
+  appeals: 'Appeals', logs: 'Audit Logs', incidents: 'Incidents',
+  analytics: 'Analytics', rbac: 'RBAC', backup: 'Backup', settings: 'Settings'
+};
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => {
+    if (b.textContent.trim().toLowerCase().includes(PAGE_TITLES[page]?.toLowerCase() || page))
+      b.classList.add('active');
+  });
+  document.getElementById('pageTitle').textContent = PAGE_TITLES[page] || page;
+  currentPage = page;
+  if (GUILD_ID) loadPageData(page);
+}
+
+function loadPageData(page) {
+  switch (page) {
+    case 'dashboard':  loadDashboard(); break;
+    case 'security':   loadSecurityConfig(); break;
+    case 'antinuke':   loadAntinukeConfig(); break;
+    case 'automod':    loadAutomodConfig(); break;
+    case 'cases':      loadCases(); break;
+    case 'tickets':    loadTickets(); break;
+    case 'appeals':    loadAppeals(); break;
+    case 'logs':       loadLogs(); break;
+    case 'incidents':  loadIncidents(); break;
+    case 'analytics':  loadAnalytics(); break;
+  }
+}
+
+// ── Alert ─────────────────────────────────────────────────────────────────────
+function showAlert(msg, type = 'success') {
+  const icons = { success: '✅', danger: '❌', warning: '⚠️' };
+  const el = document.getElementById('alertArea');
+  el.innerHTML = `<div class="alert alert-${type}">${icons[type]} ${msg}</div>`;
+  setTimeout(() => el.innerHTML = '', 4000);
+}
+
+// ── Guild selector ────────────────────────────────────────────────────────────
+async function loadGuilds() {
+  try {
+    const guilds = await apiFetch('/api/guilds');
+    const sel = document.getElementById('guildSelect');
+    sel.innerHTML = '<option value="">— Select Server —</option>';
+    guilds.forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g.id; opt.textContent = g.name;
+      if (g.id === GUILD_ID) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    if (GUILD_ID) loadPageData(currentPage);
+  } catch (e) {
+    showAlert('Cannot connect to API. Check Settings.', 'danger');
+  }
+}
+
+function loadGuild(id) {
+  GUILD_ID = id;
+  localStorage.setItem('guild_id', id);
+  if (id) loadPageData(currentPage);
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  if (!GUILD_ID) return;
+  try {
+    const [analytics, incidents, cases] = await Promise.all([
+      apiFetch(`/api/guild/${GUILD_ID}/analytics`),
+      apiFetch(`/api/guild/${GUILD_ID}/incidents`),
+      apiFetch(`/api/guild/${GUILD_ID}/cases`),
+    ]);
+    document.getElementById('s-members').textContent  = analytics.member_count ?? '—';
+    document.getElementById('s-cases').textContent    = analytics.total_cases ?? '—';
+    document.getElementById('s-tickets').textContent  = '—';
+    document.getElementById('s-incidents').textContent = analytics.total_incidents ?? '—';
+
+    // Incident feed
+    const feed = document.getElementById('incidentFeed');
+    if (!incidents.length) { feed.innerHTML = '<p style="color:var(--muted);font-size:13px">No incidents recorded.</p>'; }
+    else {
+      feed.innerHTML = incidents.slice(0, 6).map(i => `
+        <div class="incident-item">
+          <div class="incident-icon ${i.severity}">🚨</div>
+          <div class="incident-info">
+            <h4>${esc(i.type)}</h4>
+            <p>${esc(i.description || '')} · <em>${i.created_at?.slice(0,16) || ''}</em></p>
+          </div>
+        </div>`).join('');
+    }
+
+    // Recent cases
+    const rc = document.getElementById('recentCases');
+    if (!cases.length) { rc.innerHTML = '<p style="color:var(--muted);font-size:13px">No cases recorded.</p>'; }
+    else {
+      rc.innerHTML = cases.slice(0, 6).map(c => `
+        <div class="incident-item">
+          <div class="incident-icon medium">📁</div>
+          <div class="incident-info">
+            <h4>Case #${c.case_num} — ${esc(c.type)}</h4>
+            <p>${esc(c.reason || '—')} · <em>${c.created_at?.slice(0,10)}</em></p>
+          </div>
+        </div>`).join('');
+    }
+  } catch (e) { showAlert('Failed to load dashboard data.', 'danger'); }
+}
+
+// ── Security ──────────────────────────────────────────────────────────────────
+async function loadSecurityConfig() {
+  try {
+    const cfg = await apiFetch(`/api/guild/${GUILD_ID}/config?module=security`);
+    document.getElementById('sec-enabled').checked    = !!cfg.enabled;
+    document.getElementById('sec-age-gate').checked   = !!cfg.account_age_gate;
+    document.getElementById('sec-avatar').checked     = !!cfg.require_avatar;
+    document.getElementById('sec-quarantine').checked = !!cfg.quarantine_suspicious;
+    document.getElementById('sec-age-min').value      = cfg.account_age_min ?? 7;
+    document.getElementById('sec-raid-threshold').value = cfg.raid_threshold ?? 10;
+    document.getElementById('sec-alert-channel').value = cfg.alert_channel ?? '';
+  } catch (e) { showAlert('Failed to load security config.', 'danger'); }
+}
+
+async function saveSecurity() {
+  const cfg = {
+    enabled:               document.getElementById('sec-enabled').checked,
+    account_age_gate:      document.getElementById('sec-age-gate').checked,
+    require_avatar:        document.getElementById('sec-avatar').checked,
+    quarantine_suspicious: document.getElementById('sec-quarantine').checked,
+    account_age_min:       +document.getElementById('sec-age-min').value,
+    raid_threshold:        +document.getElementById('sec-raid-threshold').value,
+    alert_channel:         document.getElementById('sec-alert-channel').value || null,
+  };
+  try {
+    await apiFetch(`/api/guild/${GUILD_ID}/config?module=security`, {
+      method: 'POST', body: JSON.stringify(cfg)
+    });
+    showAlert('Security settings saved!');
+  } catch (e) { showAlert('Failed to save.', 'danger'); }
+}
+
+function setRaidMode(mode) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('mode-' + mode)?.classList.add('active');
+  showAlert(`Raid mode set to "${mode}". Use /security raidmode in Discord to apply live.`, 'warning');
+}
+
+// ── Anti-Nuke ─────────────────────────────────────────────────────────────────
+async function loadAntinukeConfig() {
+  try {
+    const cfg = await apiFetch(`/api/guild/${GUILD_ID}/config?module=antinuke`);
+    document.getElementById('nuke-enabled').checked = !!cfg.enabled;
+    document.getElementById('nuke-autoban').checked = !!cfg.auto_ban_nuker;
+    document.getElementById('nuke-strip').checked   = cfg.auto_strip_roles !== false;
+    document.getElementById('nuke-ch-del').value    = cfg.channel_delete_threshold ?? 3;
+    document.getElementById('nuke-role-del').value  = cfg.role_delete_threshold ?? 3;
+    document.getElementById('nuke-ban').value        = cfg.mass_ban_threshold ?? 3;
+    document.getElementById('nuke-webhook').value   = cfg.webhook_create_threshold ?? 5;
+  } catch (e) { showAlert('Failed to load anti-nuke config.', 'danger'); }
+}
+
+async function saveAntinuke() {
+  const cfg = {
+    enabled:                    document.getElementById('nuke-enabled').checked,
+    auto_ban_nuker:             document.getElementById('nuke-autoban').checked,
+    auto_strip_roles:           document.getElementById('nuke-strip').checked,
+    channel_delete_threshold:   +document.getElementById('nuke-ch-del').value,
+    role_delete_threshold:      +document.getElementById('nuke-role-del').value,
+    mass_ban_threshold:         +document.getElementById('nuke-ban').value,
+    webhook_create_threshold:   +document.getElementById('nuke-webhook').value,
+  };
+  try {
+    await apiFetch(`/api/guild/${GUILD_ID}/config?module=antinuke`, {
+      method: 'POST', body: JSON.stringify(cfg)
+    });
+    showAlert('Anti-Nuke settings saved!');
+  } catch (e) { showAlert('Failed to save.', 'danger'); }
+}
+
+// ── AutoMod ───────────────────────────────────────────────────────────────────
+async function loadAutomodConfig() {
+  try {
+    const cfg = await apiFetch(`/api/guild/${GUILD_ID}/config?module=automod`);
+    document.getElementById('am-enabled').checked  = !!cfg.enabled;
+    document.getElementById('am-scams').checked    = !!cfg.filter_scams;
+    document.getElementById('am-invites').checked  = !!cfg.filter_invites;
+    document.getElementById('am-links').checked    = !!cfg.filter_links;
+    document.getElementById('am-zalgo').checked    = !!cfg.filter_zalgo;
+    document.getElementById('am-action').value     = cfg.action ?? 'delete';
+    document.getElementById('am-msg-limit').value  = cfg.msg_limit ?? 5;
+    document.getElementById('am-mention-limit').value = cfg.mention_limit ?? 5;
+    document.getElementById('am-emoji-limit').value = cfg.emoji_limit ?? 10;
+  } catch (e) { showAlert('Failed to load AutoMod config.', 'danger'); }
+}
+
+async function saveAutomod() {
+  const cfg = {
+    enabled:       document.getElementById('am-enabled').checked,
+    filter_scams:  document.getElementById('am-scams').checked,
+    filter_invites:document.getElementById('am-invites').checked,
+    filter_links:  document.getElementById('am-links').checked,
+    filter_zalgo:  document.getElementById('am-zalgo').checked,
+    action:        document.getElementById('am-action').value,
+    msg_limit:     +document.getElementById('am-msg-limit').value,
+    mention_limit: +document.getElementById('am-mention-limit').value,
+    emoji_limit:   +document.getElementById('am-emoji-limit').value,
+  };
+  try {
+    await apiFetch(`/api/guild/${GUILD_ID}/config?module=automod`, {
+      method: 'POST', body: JSON.stringify(cfg)
+    });
+    showAlert('AutoMod settings saved!');
+  } catch (e) { showAlert('Failed to save.', 'danger'); }
+}
+
+// ── Cases ─────────────────────────────────────────────────────────────────────
+async function loadCases() {
+  try {
+    const cases = await apiFetch(`/api/guild/${GUILD_ID}/cases`);
+    const tbody = document.getElementById('casesTbody');
+    if (!cases.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">No cases found.</td></tr>'; return; }
+    tbody.innerHTML = cases.map(c => `
+      <tr>
+        <td><strong>#${c.case_num}</strong></td>
+        <td><span class="badge badge-blue">${esc(c.type)}</span></td>
+        <td><code>${c.user_id}</code></td>
+        <td><code>${c.staff_id}</code></td>
+        <td>${esc(c.reason || '—').slice(0, 60)}</td>
+        <td>${c.created_at?.slice(0, 10) || '—'}</td>
+        <td><span class="badge ${c.appeal_status === 'none' ? 'badge-blue' : 'badge-yellow'}">${c.appeal_status}</span></td>
+      </tr>`).join('');
+  } catch (e) { showAlert('Failed to load cases.', 'danger'); }
+}
+
+// ── Tickets ───────────────────────────────────────────────────────────────────
+async function loadTickets() {
+  try {
+    const tickets = await apiFetch(`/api/guild/${GUILD_ID}/tickets?status=open`);
+    const tbody = document.getElementById('ticketsTbody');
+    if (!tickets.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No open tickets.</td></tr>'; return; }
+    tbody.innerHTML = tickets.map(t => `
+      <tr>
+        <td><strong>#${t.id}</strong></td>
+        <td><span class="badge badge-blue">${esc(t.type)}</span></td>
+        <td><code>${t.user_id}</code></td>
+        <td>${t.staff_id ? `<code>${t.staff_id}</code>` : '<span style="color:var(--muted)">Unassigned</span>'}</td>
+        <td>${t.created_at?.slice(0, 10) || '—'}</td>
+        <td><span class="badge badge-green">${t.status}</span></td>
+      </tr>`).join('');
+  } catch (e) { showAlert('Failed to load tickets.', 'danger'); }
+}
+
+// ── Appeals ───────────────────────────────────────────────────────────────────
+async function loadAppeals() {
+  try {
+    const appeals = await apiFetch(`/api/guild/${GUILD_ID}/appeals?status=pending`);
+    const tbody = document.getElementById('appealsTbody');
+    if (!appeals.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No pending appeals.</td></tr>'; return; }
+    tbody.innerHTML = appeals.map(a => `
+      <tr>
+        <td><strong>#${a.id}</strong></td>
+        <td><span class="badge badge-yellow">${esc(a.type)}</span></td>
+        <td><code>${a.user_id}</code></td>
+        <td>${esc((a.reason || '—').slice(0, 80))}</td>
+        <td>${a.created_at?.slice(0, 10) || '—'}</td>
+        <td>
+          <button class="btn btn-success btn-sm" onclick="reviewAppeal(${a.id},'accepted')">✅ Accept</button>
+          <button class="btn btn-danger btn-sm" onclick="reviewAppeal(${a.id},'rejected')">❌ Reject</button>
+        </td>
+      </tr>`).join('');
+  } catch (e) { showAlert('Failed to load appeals.', 'danger'); }
+}
+
+async function reviewAppeal(id, decision) {
+  showAlert(`Appeal #${id} marked as ${decision}. Apply via Discord /appeals commands.`, 'warning');
+}
+
+// ── Logs ──────────────────────────────────────────────────────────────────────
+async function loadLogs() {
+  try {
+    const filter = document.getElementById('logFilter')?.value || '';
+    const url    = `/api/guild/${GUILD_ID}/logs?limit=100` + (filter ? `&event=${filter}` : '');
+    const logs   = await apiFetch(url);
+    const tbody  = document.getElementById('logsTbody');
+    if (!logs.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No logs found.</td></tr>'; return; }
+    tbody.innerHTML = logs.map(l => `
+      <tr>
+        <td><code>${esc(l.event_type)}</code></td>
+        <td>${l.user_id ? `<code>${l.user_id}</code>` : '—'}</td>
+        <td>${l.target_id ? `<code>${l.target_id}</code>` : '—'}</td>
+        <td>${l.created_at?.slice(0, 16) || '—'}</td>
+      </tr>`).join('');
+  } catch (e) { showAlert('Failed to load logs.', 'danger'); }
+}
+
+function exportLogs() { window.open(`${API_BASE}/api/guild/${GUILD_ID}/logs?limit=500&key=${API_KEY}`, '_blank'); }
+
+// ── Incidents ─────────────────────────────────────────────────────────────────
+async function loadIncidents() {
+  try {
+    const incidents = await apiFetch(`/api/guild/${GUILD_ID}/incidents`);
+    const tbody = document.getElementById('incidentsTbody');
+    if (!incidents.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No incidents.</td></tr>'; return; }
+    const sev = { critical: 'badge-red', high: 'badge-red', medium: 'badge-yellow', low: 'badge-green' };
+    tbody.innerHTML = incidents.map(i => `
+      <tr>
+        <td><strong>#${i.id}</strong></td>
+        <td>${esc(i.type)}</td>
+        <td><span class="badge ${sev[i.severity] || 'badge-blue'}">${i.severity}</span></td>
+        <td>${esc((i.description || '—').slice(0, 80))}</td>
+        <td>${i.created_at?.slice(0, 16) || '—'}</td>
+        <td>${i.resolved ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-red">No</span>'}</td>
+      </tr>`).join('');
+  } catch (e) { showAlert('Failed to load incidents.', 'danger'); }
+}
+
+// ── Analytics ─────────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  try {
+    const a = await apiFetch(`/api/guild/${GUILD_ID}/analytics`);
+    document.getElementById('a-members').textContent  = a.member_count ?? '—';
+    document.getElementById('a-joins').textContent    = a.total_joins ?? '—';
+    document.getElementById('a-cases').textContent    = a.total_cases ?? '—';
+    document.getElementById('a-incidents').textContent = a.total_incidents ?? '—';
+  } catch (e) { showAlert('Failed to load analytics.', 'danger'); }
+}
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+function saveSettings() {
+  API_BASE = document.getElementById('apiBase').value.replace(/\/$/, '');
+  API_KEY  = document.getElementById('apiKey').value;
+  localStorage.setItem('api_base', API_BASE);
+  localStorage.setItem('api_key',  API_KEY);
+  showAlert('Settings saved. Reconnecting...');
+  loadGuilds();
+}
+
+function refreshData() { loadPageData(currentPage); }
+
+// ── Utility ───────────────────────────────────────────────────────────────────
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('apiBase').value = API_BASE;
+document.getElementById('apiKey').value  = API_KEY;
+loadGuilds();
+</script>
+</body>
+</html>

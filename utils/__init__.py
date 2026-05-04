@@ -1,0 +1,1 @@
+# VigilBot utils package
